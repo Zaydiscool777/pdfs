@@ -1,0 +1,932 @@
+
+\documentclass[]{report}
+\usepackage[]{amsmath}
+\usepackage[]{array}
+\usepackage{tikz}
+\usetikzlibrary{matrix, arrows.meta}
+\usepackage{hyperref}
+\usepackage{mathpartir}
+\usepackage{amssymb}
+% use bibtex later
+
+\newcommand{\mr}{\operatorname} %initially mathrm, thus the name
+\newcommand{\lm}[1]{\lambda{#1}.} %shortening of "LaMbda"
+\newcommand{\eqf}{&\equiv}
+\newcolumntype{s}{>{\begin{math}}r<{\end{math}}}
+\newcommand{\Pm}[1]{\Pi{#1}.} %naive extrapolations
+\newcommand{\Gv}[1][]{\Gamma#1 \vdash}
+\newcommand{\mm}[1]{\mu{#1}.}
+
+
+\begin{document}
+	
+	\title{lambda calculus}
+	\author{Zayd Mohammed}
+	\date{\today}
+	\maketitle
+	
+	\tableofcontents
+	
+	\chapter{history}
+	lambda calculus was created by Alonzo Church as a formalism for research of the foundations of mathematics.
+	in 1936, he published untyped lambda calculus, and gave it types later in 1940.
+	the calculus gained most of its traction because of Richard Montague.
+	the lambda could have been taken from Principia Mathematica's class abstraction syntax, but
+	it is also possible that it was picked randomly.
+	more on this can be found in the History of Lambda-calculus and Combinatory Logic
+	(Cardone and Hindey 2006).
+	
+	\chapter{definition}
+	
+	\section{terms}
+	
+	a valid expression (called a lambda term, or just term) in lambda calculus can be represented
+	in EBNF as:
+	
+	\[e ::= v~|~(\lm{x} e)~|~(e~e)\]
+	
+	(in the lambda calculus being described, all expressions are terms, but later
+	it will be shown that some expressions are not terms.)
+	
+	\subsection{variables}
+	
+	the first term is a variable. examples are \(a\), \(x\), and \(\alpha\). it can be either free or bound.
+	
+	bound variables will be explained soon. to put simply, a variable is known as free until it is 
+	bound, and freedom is relative to the expression it is in.
+	
+	a term that has no free variables is also called a combinator.
+	
+	\subsection{abstractions}
+	
+	the second term is an abstraction. abstractions represent functions, but do not have names.
+	they specifically relate to taking a single argument, and binding the bound variable to it in the
+	expression.
+	bound variables do not really require a specific name, and are somewhat interchangeable. the extent
+	of this will be explained later.
+	
+	the part after the dot is called the body of the abstraction.
+	
+	it should be known that the innermost abstraction that tries to bind a variable is the one that
+	actually binds it.
+	so, \((\lm{x} (\lm{x} x))\) is more like \((\lm{y} (\lm{z} z))\) than \((\lm{z} (\lm{y} z))\).
+	
+	\subsection{applications}
+	
+	the third term is an application. it represents giving the first expression the second one as an argument.
+	
+	if no parentheses are given, it goes from left to right.
+	
+	\subsection{}
+	
+	an example of all three is:
+	\[((\lm{x} (x x)) a).\]
+	
+	a head of a term is the left-most application of terms after initial abstractions. for example, in
+	
+	\[(\lm{x}~(\lm{y}~(((\lm{z}~(z~x))~y)~(x~x)))),\]
+	
+	the head is \(((\lm{z}~(z~x))~y)\).
+	
+	names can also be `assigned' to terms using \(\equiv\). however, it should be known that terms do not
+	actually have names, and that it is really just `syntactic sugar'.
+	
+	shortcuts such as removing unnecessary parentheses and abbreviating multiple abstractions are used a
+	lot to shorten the representations of expressions.
+	
+	\section{rules}
+	
+	such terms can then be transformed using a few rules.
+	
+	\subsection{beta}
+	
+	beta reduction, the most important, is related to function calling.
+	given an application where the first term is an abstraction,
+	it replaces the application with the term inside the abstraction, and it substitutes
+	all instances of the bound variable in that term with the second term in the original application.
+	for example,
+	\[(\lm{x} x y (z x)) (\lm{n} m)\]
+	becomes
+	\[(\lm{n} m) y (z (\lm{n} m)),\]
+	and then
+	\[m (z (\lm{n} m)).\]
+	
+	when beta reduction is not possible, the term is said to be in beta normal form.
+	as will be explored, the form does not have to exist for a term. but if it does,
+	the Church-Rosser theorem implies it is unique.
+	
+	if it is possible, however, then it is called a beta redex.
+	if there is no beta redex in a head position, then the whole term is in head normal form.
+	
+	\label{laziness} lambda calculus is lazy: that is, even if something is not evaluated completely yet,
+	it can still be used as a value normally, at least until it is evaluated. now,
+	it doesn't have to be lazy, because of the Church-Rosser theorem, but it does help
+	very much with terms that \textit{don't} have beta normal forms. 
+	
+	\subsection{alpha}
+	
+	sometimes there are problems that arise with free and bound variables when applying this rule.
+	for example, with the term
+	\[(\lm{xn} n x) n\]
+	a simple beta reduction would give
+	\[\lm{n} n n.\]
+	however, while the first \(n\) is bound to an abstraction, the second one is actually free.
+	
+	to deal with this, there is another rule, called alpha conversion, that renames those unfortunate variables.
+	given the same application that would be passed to beta reduction, it renames the bound variable in
+	the abstraction that is found free in the second term to one that is not.
+	
+	two terms that only differ by alpha conversion are called alpha equivalent, and are treated
+	to be equivalent, since they are in functionality.
+	of course, alpha conversion happens \textit{before} beta reduction for all such terms.
+	
+	\subsection{eta}
+	
+	eta reduction won't be overly discussed, and is not \textit{completely} necessary. it can be put as:
+	\[(\lm{x} (f x)) \to_\eta f\]
+	given \(x\) is not found free in \(f\).
+	
+	a beta normal form that can not have eta reduction either is in beta-eta normal form.
+	
+	\chapter{recursion}
+	
+	before we can actually get to encodings of data types and other real things, we first
+	must talk about recursion.
+	
+	suppose we want to write a function that computes the factorial of a number in this way:
+	
+	\begin{verbatim}
+		-- this is haskell code
+		fact :: Int -> Int 
+		fact 0 = 1
+		fact n = n * fact (pred n)
+	\end{verbatim}
+	
+	we can begin to write such a thing like so (not quite in lambda calculus yet, but of the like):
+	
+	\[\mr{fact} \equiv \lm{x}\mr{if}(x = 0)\{1\}\{x * \mr{fact}(x - 1)\}\]
+	
+	however, there is a problem: `names are just syntactic sugar'; we can't actually use them
+	like this! fact hasn't been defined yet, so this doesn't really \textit{mean} anything.
+	
+	thankfully, there is something we can do instead:
+	
+	\begin{align}
+		\mr{fact} \eqf \rm{factr}~\rm{factr} \\
+		\mr{factr} \eqf \lm{sx}\mr{if}(x = 0)\{1\}\{x * (s~s~(x - 1))\}
+	\end{align}
+	
+	(we can't reference fact in \(factr\), as that would be a circular reference, which is
+	really just a self-reference.)
+	this definition does work in lambda calculus (when encoded), unlike the last one.
+	
+	although, this helper function does take up a lot of space, only to be used twice
+	in a function that is referred to directly much more. there can instead be a
+	function that removes the extra helper function that does this: a function \(FIX\)
+	for which \(\mr{FIX}~g = g~(\mr{FIX}~g)\). this is also called a fixed-point
+	combinator in combinatory logic.
+	a function that does this, given by Haskell Curry, is
+	
+	\begin{equation}
+		Y \equiv \lm{f}(\lm{x} f~(x~x))~(\lm{x} f~(x~x))
+	\end{equation}
+	
+	which can take the place of \(FIX\). another one, by Alan Turing, is
+	
+	\begin{equation}
+		\Theta \equiv (\lm{xy}y~(x~x~y))~(\lm{xy}y~(x~x~y)).
+	\end{equation}
+	
+	while Y g and g (Y g) only beta reduce to a common term if it exists,
+	\(\Theta~g\) in fact beta reduces to \(g~(\Theta~g)\).
+	
+	now, if a strict lambda calculus is being used (\ref{laziness}), the Y combinator must be reduced 
+	completely before being usable, which can't happen. a replacement for this is something that eta
+	reduces to the Y combinator:
+	
+	\begin{equation}
+		Z \equiv \lm{f}(\lm{x}f~(\lm{v}x~x~v)~(\lm{x}f~(\lm{v}x~x~v))
+	\end{equation}
+	
+	\chapter{encodings}
+	
+	in order to use terms effectively, there has to be encoded data types and functions in lambda calculus.
+	the Church-Turing thesis talks about how any data type or calculation is encodeable.
+	there are many ways to do this, but the most common encoding is of Church himself.
+	
+	\section{church}
+	
+	first, some common functions are defined.
+
+	\begin{align}
+		I \eqf \lm{x} x \\
+		K \eqf \lm{xy} x
+	\end{align}
+	
+	these functions are named after the combinators in the related field of combinatory logic.
+	they can also be named `id' and `const', if one wishes.
+	
+	\subsection{pairs}
+	
+	next, a common data type is encoded, called a pair.
+	
+	\begin{align}
+		\mr{pair} \eqf \lm{xyz} z~x~y \\
+		\mr{first} \eqf \lm{p} p~(\lm{xy} x) \\
+		\mr{second} \eqf \lm{p} p~(\lm{xy} y)
+	\end{align}
+	\begin{tabular}[c]{s | l}
+		\hline
+		x & first element \\
+		y & second element \\
+		z & pair processor \\
+		\hline
+	\end{tabular}
+	\newline
+	
+	pairs with the first two arguments passed may also be written using angle brackets:
+	\(\langle x,y \rangle\).
+	
+	the abstractions inside of the definitions for first and second are 
+	much more utilizable in general.
+	
+	\subsection{booleans}
+	
+	in fact, we can use them as data type by themselves.
+	
+	\begin{align}
+		T \eqf \lm{xy} x = K\\
+		F \eqf \lm{xy} y = K I
+	\end{align}
+	\begin{tabular}[c]{s | l}
+		\hline
+		x & on true \\
+		y & on false \\
+		\hline
+	\end{tabular}
+	\newline
+	
+	now, first is equal to passing true to a pair, and second is equal to passing false.
+	these functions are most likely to be used instead of first and second.
+	there can also be definitions for logical operators:
+	
+	\begin{align}
+		\mr{if} \eqf I \\
+		\mr{and} \eqf \lm{pq} p~q~p \\
+		\mr{or} \eqf \lm{pq} p~p~q = \lm{p} p~p \\
+		\mr{not} \eqf \lm{p} p~F~T
+		= \lm{pab}p~b~a \\
+		\mr{xor} \eqf \lm{pq} p~(\mr{not}~q)~q \\
+		\mr{imp} \eqf \lm{pq} \mr{or}~(\mr{not}~p)~q
+	\end{align}
+	\begin{tabular}[c]{s | l}
+		\hline
+		p, q & boolean arguments \\
+		a, b & arguments for boolean output \\
+		\hline
+	\end{tabular}
+	\newline
+	
+	the booleans themselves act like if statements, which also explains the first and second functions
+	for pairs more: the function passed to a pair decides if it chooses the first or second element.
+	
+	\subsection{numbers}
+	
+	natural numbers can be defined as an multi-fold composition,
+	with the amount of times being the number it represents.
+	
+	\begin{align}
+		0 \eqf \lm{fx} x = F\\
+		1 \eqf \lm{fx} f~x \\
+		2 \eqf \lm{fx} f~(f~x) \\
+		3 \eqf \lm{fx} f~(f~(f~x))...
+	\end{align}
+	
+	the following operators can then be defined (with the help of composition identities):
+	
+	\begin{align}
+		\mr{succ} \eqf \lm{nfx} n~(f~x)~x \\
+		\mr{plus} \eqf \lm{mn} m~f~(n~f~x) \\
+		\mr{mult} \eqf \lm{mnfx} m~(n~f)~x
+		= \lm{mnf} m~(n~f) \\
+		\mr{exp} \eqf \lm{bn} n~b
+	\end{align}
+	\begin{tabular}[c]{s | l}
+		\hline
+		m, n & natural number arguments \\
+		b & base natural number argument \\
+		f, x & arguments for natural number output \\
+		\hline
+	\end{tabular}
+	\newline
+	
+	\subsubsection{pred}
+	
+	predecession is harder, however, because it is harder to extract exactly one \(f\) from
+	a composition. after all, there are no inverses in lambda calculus.
+	also, 0 has no predecessor in the natural numbers (but we can just use 0). we can define
+	this function:
+	
+	\begin{equation}
+	\mr{pred} \equiv \lm{nfx} n~(\lm{ri} i~(r~f))~(\lm{g} x)~I
+	\end{equation}
+	\begin{tabular}[c]{s | l}
+		\hline
+		n, f, x & explained earlier \\
+		r & input to predecessor/\(f'\) (explained later) \\
+		i & parameter that controls whether to use \(I\) or \(f\) (explained later) \\
+		g & unused input of \(f\) \\
+		\hline
+	\end{tabular}
+	\newline
+	
+	what the function does is pass \(I\) once, before using \(f\) for composition.
+	the \(f\) passed to \(n\), which will be called \(f'\), takes what could be called the
+	predecessor of n (although with an \(f\) already passed), and another function \(i\), and
+	gives \(f\) to the predecessor before giving the result to \(i\). if the predecessor is just
+	the \(x\) passed to \(n\), which will be called \(x'\), then \((r~f)\) is just the real
+	\(x\), and this \(f'\) becomes \((\lm{i} i~x)\). if the predecessor is instead \(f'~x'\),
+	then since \textit{that} \(f'\) evaluates with \(x'\) to \((\lm{i} i~x)\), this \(f'\)
+	becomes \((\lm{i} i~(f~x))\). at the end of this induction, \(I\) gets passed to what is
+	basically \(\lm{i} i~(\mr{pred}~n~f~x)\).
+	
+	similar functions can be made in this style:
+	
+	\begin{align}
+	\label{def_half} \mr{half} \eqf \lm{nfx} n~(\lm{rip} i~(r~p~i))~(\lm{ip} x)~I~f \\
+	\mr{fact} \eqf \lm{nf} n~(\lm{ri} i~(r~(\mr{succ} i)))~(\lm{i} f)~1
+	\end{align}
+	
+	notice how the input applied to \(r\) becomes the next \(i\) inside the evaluated \(r\).
+	
+	pred can then be used to define functions like minus.
+	
+	another way of defining predecession is with pairs:
+	
+	\begin{equation}
+	\mr{pred} \equiv \lm{n} n\
+		(\lm{p}\langle p~F,succ~(p~F)\rangle)
+	~\langle0,0\rangle~T
+	\end{equation}
+	
+	note that \(T\) and \(F\) are used to replace first and second.
+	
+	\subsubsection{}
+	
+	some predicates can be made for these numbers like so:
+	
+	\begin{align}
+		\mr{is0} \eqf \lm{n} n~(\lm{x} F)~T \\
+		\mr{leq} \eqf \lm{mn} \mr{is0}~(\mr{minus}~m~n) \\
+		\mr{eq} \eqf \lm{mn} \mr{and}~(\mr{leq}~m~n)~(\mr{leq}~n~m) \\
+		\mr{geq} \eqf \lm{mn} \mr{leq}~n~m
+	\end{align}
+	
+	eq can be defined for if leq returns true both ways.
+	
+	finally, div can be defined using recursion:
+	\begin{equation}
+		\mr{div} \equiv Y~(\lm{rmn}
+			\mr{geq}~m~n~(\mr{succ}~(r~(\mr{minus}~m~n)~n))~0)	
+	\end{equation}
+	
+	\subsection{lists}
+	
+	lists are defined in terms of a right fold. that is, when given a function that takes two inputs
+	and a value, a list applies the first element of itself to the function, and then for the second
+	input it gives the value if there are no elements left, or the rest of the list folded similarly
+	with the function.
+	
+	\begin{align}
+		\mr{cons} \eqf \lm{htcn} c~h~(t~c~n) \\
+		\mr{nil} \eqf \lm{cn} n = F \\
+		\mr{isnil} \eqf \lm{l} l~(\lm{hr} F)~T \\
+		\mr{head} \eqf \lm{l} l~(\lm{hr} h)~F \\
+		\mr{safehead} \eqf \lm{les} l~(\lm{hr} s~h)~e \\
+		\mr{tail} \eqf \lm{lcn} l~(\lm{hrg} g~h~(r~c))~(\lm{g} n) (\lm{ht} t)
+	\end{align}
+	\begin{tabular}[c]{s | l}
+		\hline
+		h & head of list (first element) \\
+		t & tail of list (rest of the elements in form of a list, or nil) \\
+		c & function to process head and processed tail \\
+		n & value to return as nil to c \\
+		l & list argument \\
+		e & return value on error (nil) \\
+		s & function to format head on success \\
+		r, g & similar to r and i from half (\ref{def_half}) \\
+		\hline
+	\end{tabular}
+	\newline
+	
+	it can be seen that numbers are like a special form of lists: instead of passing c the head of
+	the list, it just passes the rest of the list folded in the same way.
+	
+	\newpage
+	
+	\section{mogensen-scott}
+	
+	really, this is called Scott encoding, after Dana Scott.
+	Mogensen-Scott encoding is an extension of that for encoding lambda terms,
+	by Torben Mogensen.
+	
+	\subsection{numbers}
+	
+	natural numbers can be defined like the Peano definition.
+	similar to how naturals are the sum of two cases, the representations take two handlers:
+	
+	\begin{align}
+		0 \eqf \lm{zs} z = F \\
+		\mr{succ} \eqf \lm{nzs} s~n
+	\end{align}
+	
+	because of this definition, the predecessor of a natural number can be given in
+	constant time, unlike Church numerals, which take linear time. however, now
+	it takes linear time to do addition, which Church numerals take constant time for.
+	
+	\begin{equation}
+		\mr{plus} \equiv Y~(\lm{rmn} m~n~(\lm{s} \mr{succ}~r~s~n))
+	\end{equation}
+	
+	conversion between the two can happen like so:
+	
+	\begin{align}
+		\mr{ctsn} \eqf Y~(\lm{rn} n~0_{c}~(\lm{s} \mr{succ}_{c}~(r~s))) \\
+		\mr{stcn} \eqf \lm{n} n~\mr{succ}_{s}~0_{s}
+	\end{align}
+	
+	\subsection{lists}
+	
+	lists can be defined in the same fashion:
+	
+	\begin{align}
+		\mr{nil} \eqf \lm{nc} n = T \\
+		\mr{cons} \eqf \lm{htnc} c~h~t 
+	\end{align}
+	
+	\subsection{terms}
+	
+	specific to Mogensen-Scott encoding, lambda terms themselves can be encoded in lambda calculus.
+	this can be done by a meta function that turns terms into Scott encodings:
+	
+	\begin{align}
+		\mr{mse}[x] &\to \lm{abc} a~x \\
+		\mr{mse}[(M~N)] &\to \lm{abc} b~\mr{mse}[M]~\mr{mse}[N] \\
+		\mr{mse}[\lm{x} M] &\to \lm{abc} c~(\lm{x} \mr{mse}[M])
+	\end{align}
+	
+	\section{others}
+	
+	\subsection{lists}
+	
+	there are also two other ways to represent lists: one, by Benjamin C. Peirce, is to
+	have a list be a pair that first has a boolean of whether or not it is nil, and
+	second a pair of the head and tail.
+	the other, by John Tromp, is to use pairs to construct the head and tail together,
+	and false for nil, so that functions that use the pattern:
+		\[\lm{l} l~(\lm{htd} \{\mr{on-cons}\})~\{\mr{on-nil}\}\]
+	can use these lists by case, similar to the Scott encoding of lists (d is discarded).
+	
+	\chapter{combinators}
+	
+	this chapter is more of a precursor to the next chapter, as it will be used to show how the
+	Curry-Howard isomorphism can be used effectively in typed lambda calculi.
+	
+	this chapter will talk a little bit about combinatory theory.
+	
+	to start, here are some three combinators:
+	
+	\begin{align}
+		I \eqf \lm{x}x \\
+		K \eqf \lm{xy}x \\
+		S \eqf \lm{xyz}x~y~(x~z)
+	\end{align}
+	
+	these three combinators are the foundations of SKI combinator calculus, 
+	from Moses Sch\"onfinkel and Curry Haskell,
+	and they together can be used to create any other combinator in lambda calculus.
+	(actually, \(I\) is equivalent to \(SKK\), and there exists a combinator by Chris Barker
+	\(\iota x \equiv xSK\) where \(\iota\iota\), \(\iota(\iota I)\), and \(\iota K\) are
+	equal to \(I\), \(K\), and \(S\) respectively,
+	so there can be more minimal systems than SKI calculus.)
+	
+	to show this, here is how a combinator can be converted into SKI combinator calculus:
+	
+	\begin{align*}
+		&\lm{x}x = I \\
+		&\lm{x}c = K~c &\text{(when x is not free in c)} \\
+		&\lm{x}c~x = c &\text{(when x is not free in c)} \\
+		&\lm{x}y~z = S~(\lm{x}y)~(\lm{x}z)
+	\end{align*}
+	
+	\chapter{(some) types}
+	
+	typed lambda calculi stem from untyped lambda calculus by having terms have types.
+	the reason for this is to strengthen the computation of lambda calculus.
+	
+	\section{$\lambda{\rightarrow}$: simply typed}
+	
+	first, some syntax for types and rules must be acknowledged. the syntax for
+	showing a term is of a type is by using a colon, and putting the type after it.
+	this is also called a typing assumption.
+	for example, \(x:\alpha\) is a term \(x\) of type \(\alpha\).
+	small Greek letters are usually used for types.
+	a typing assumption occurs in the
+	first instance of the variable, which is usually the abstraction of that variable
+	if it is bounded. they can also happen elsewhere, but they are usually omitted.
+	type assumptions can be expressed by the type as superscript to save space sometimes.
+	
+	some syntax will also be used from sequent calculi, namely the
+	inference line and turnstile. the turnstile shows that terms on the right can be
+	derived from those on the left. use of this creates a typing relation, also
+	called a typing judgment.
+	the inference line is like a big implication operator for deductions.
+	
+	there also exists typing environments, which are sets of typing assumptions.
+	these are usually referred to by capital Greek letters.
+	
+	to prove a typing judgment, a typing derivation must be provided.
+	those are constructed using inference lines from typing rules.
+	the typing rules for STLC (simply typed lambda calculus) are as follows:
+	
+	\begin{mathpar}
+		\inferrule{\ }{\Gv[, x:\sigma] x:\sigma}
+		
+		\inferrule{\Gv[, x:\sigma] e:\tau}
+			{\Gv (\lm{x:\sigma}e:\tau):(\sigma \to \tau)}
+			
+		\inferrule{\Gv e_1:(\sigma\to\tau) \quad \Gv e_2:\sigma}
+			{\Gv (e_1~e_2):\tau}
+	\end{mathpar}
+	
+	because of the restrictions of the types in STLC, recursion is not possible
+	in it.
+	
+	\subsection{curry-howard}
+	
+	we can construct some types of combinators from SKI calculus in STLC:
+	
+	\begin{align}
+		I &: \alpha \to \alpha \\
+		K &: \alpha \to \beta \to \alpha \\
+		S &: (\alpha \to \beta \to \gamma) \to (\alpha \to \beta) \to \alpha \to \gamma
+	\end{align}
+	
+	the last two types (remember, I is equivalent to SKK) look similar to axioms
+	in \L ukasiewicz's axiom system; this is also what Curry found.
+	
+	William Alvin Howard later also found that the typing rules are similar
+	to inference rules in intuitionistic implicational natural deduction:
+	
+	\begin{mathpar}
+		\inferrule[Ax]{\ }{\Gv[_1, \sigma, \Gamma_2] \sigma}
+		
+		\inferrule[I]{\Gv[, \sigma] \tau}
+			{\Gv (\sigma \to \tau)}
+		
+		\inferrule[E]{\Gv (\sigma\to\tau) \quad \Gv \sigma}
+			{\Gv \tau}
+	\end{mathpar}
+	
+	these observations are the core of the Curry-Howard isomorphism, which relates
+	computer programs to mathematical proofs.
+	
+	here is a table of a few equivalences:
+	
+	\begin{tabular}{c | c}
+		\hline
+		formula & type \\
+		proof & term \\
+		hypothesis & free variable \\
+		implication & function type \\
+		implication introduction & abstraction \\
+		implication elimination & application \\
+		natural deduction & type system of lambda calculus \\
+		Hilbert-style deduction system & type system of combinatory logic \\
+		\hline
+	\end{tabular}
+	
+	\section{lambda cube}
+	
+	there are actually 7 more typing systems for lambda calculus based on
+	STLC that may also have dependent types,
+	polymorphism, type operators, or some of those together.
+	these 8 typing systems can be arranged by their extensions
+	to form a cube, with the vertices each corresponding to a different system:
+	
+	\begin{tikzpicture}[]
+		\matrix (m) [matrix of math nodes,
+		row sep = 3em, column sep = 3em,
+		text height = 1.5ex, text depth = 0.25ex
+		]{
+			& \lambda\omega             &             & \lambda C                    \\
+			\lambda 2    &                           & \lambda P 2 &                              \\
+			& \lambda\underline{\omega} &             & \lambda P \underline{\omega} \\
+			\lambda{\to} &                           & \lambda P   &                              \\
+		};
+		\path[-{
+			Latex[length = 2.5mm, width = 1.5mm]
+		}]
+		(m-1-2) edge (m-1-4)
+		(m-2-1) edge (m-2-3)
+		edge (m-1-2)
+		(m-3-2) edge (m-1-2)
+		edge (m-3-4)
+		(m-4-1) edge (m-2-1)
+		edge (m-3-2)
+		edge (m-4-3)
+		(m-3-4) edge (m-1-4)
+		(m-2-3) edge (m-1-4)
+		(m-4-3) edge (m-3-4)
+		edge (m-2-3);
+	\end{tikzpicture} \\
+	(the image comes from: \url{https://commons.wikimedia.org/wiki/File:Lambda_Cube_img.svg})
+	
+	here, the x ($\rightarrow$), y ($\uparrow$), and z-axes ($\nearrow$)
+	represent types depending on terms (dependent types), terms depending on types
+	(polymorphism), and types depending on types (type operators).
+	
+	\section{$\lambda2$: system F}
+	
+	system F, by Jean Yves Girard and John C. Reynolds (both found it independently)
+	builds on STLC to allow terms to depend on types by adding two more rules:
+	
+	\begin{mathpar}
+		\inferrule{\Gv m:(\Pm{\alpha}\sigma)}
+			{\Gv (m~\tau):\sigma[\tau/\alpha]}
+		
+		\inferrule{\Gv[, \alpha:*] m:\sigma}
+			{\Gv (\lm{\alpha} m):(\Pm{\alpha}\sigma)}
+	\end{mathpar}
+	
+	we have some more notation introduced. the square brackets indicate
+	beta reduction: the expression on the right of the slash is replaced by the one on the left
+	for the expression on the left of the square brackets.
+	
+	the star represents the set of types. the star by itself will be useful for the
+	lambda cube, but for now it can be thought of as showing that \(\alpha\) is a type.
+	
+	two new forms of abstraction have been created: a different \(\lambda\), which is used for
+	type-level abstraction, and \(\Pi\), which is used to type this \(\lambda\).
+	\(\Pi\) is actually shown as \(\forall\) in System F, as well as a separate \(\Lambda\) 
+	being used for type-level abstraction,
+	but the lambda cube uses \(\Pi\) and \(\lambda\).
+	
+	\subsection{hindley-milner}
+	
+	the (J. Roger) Hindley-(Robin) Milner type system restricts system F by separating monotypes 
+	(no \(\Pi\)) from polytypes (with \(\Pi\)), but by doing so, allows inference of the most
+	general types of some terms, which cannot happen easily in normal typed lambda calculi.
+	
+	\section{$\lambda\underline{\omega}$: system F\underline{$\omega$}}
+	
+	system F$\underline{\omega}$ allows types to depend on types. the added rules
+	are very similar to STLC, except that they work with types, not terms.
+	
+	\begin{mathpar}
+		\inferrule{\Gv[, \alpha:K] \sigma:L}
+			{\Gv (\lm{\alpha:K}\sigma:L):(K \to L)}
+		
+		\inferrule{\Gv \tau_1:(K\to L) \quad \Gv \tau_2:K}
+			{\Gv (\tau_1~\tau_2):L}
+	\end{mathpar}
+	
+	here, \(K\) and \(L\) are kinds, and the Greek letters are types.
+	as shown, kinds can be constructed like types. the simplest kind is \(*\),
+	the kind of all types.
+	
+	\section{$\lambda P$: lambda-P}
+	
+	lambda-P, made at Carnegie Mellon University for the LF Logical Framework,
+	allows one to construct and destruct the \(\Pi\) abstraction itself, thus
+	allowing types to depend on terms.
+	
+	\begin{mathpar}
+		\inferrule{\Gv[, x:\alpha] \sigma:*}{\Gv (\Pm{x:\alpha}\sigma):*}
+	\end{mathpar}
+	
+	the arrow is actually a shorthand for \(\Pi\), but only when the body does not
+	rely on the value of the type. the difference only really matters in calculi with
+	dependent types, like this one.
+	
+	\subsection{$\lambda P2$ and $\lambda P\underline{\omega}$}
+	
+	neither of these systems have been found to be important outside the
+	lambda cube. P2 allows terms and types to depend on each other, but
+	doesn't allow types to depend on other types. P$\underline{\omega}$
+	allows types to depend on both terms and types, but doesn't allow
+	it to go the opposite way.
+	
+	\section{$\lambda\omega$: system F$\omega$}
+	
+	the reason for the name can be thought of as this: suppose the system
+	\(F_0\) is STLC, which only permits the kind \(*\)., now, create a family
+	of such systems, where \(F_n\) also allows kinds of the form \(J \to K\),
+	where \(J\) is a kind from \(F_{n-1}\), and \(K\) is from \(F_n\).
+	system F can then be defined as \(F_2\), and system F$\omega$ can be defined
+	inductively to allow kinds from any order of the family. then,
+	system F$\underline{\omega}$ simply removes the system F part, leaving
+	type operators by themselves.
+	
+	\section{$\lambda C$: calculus of constructions}
+	
+	the calculus of constructions, by Thierry Coquand, has been used in multiple proof
+	assistants, such as Rocq, Matita, and Lean, because of its consistency,
+	which is then because it is strongly normalizing. it blurs the line between
+	terms and types, since now both can depend on both.
+	
+	\section{back to the lambda cube}
+	
+	before we start, here is a table of which calculi correspond to which logical system:
+	
+	\begin{tabular}{c | c}
+		\hline
+		$\lambda{\rightarrow}$ & (zeroth-order) propositional calculus \\
+		$\lambda 2$ & second-order propositional calculus \\
+		$\lambda \underline{\omega}$ & weakly higher order propositional calculus \\
+		$\lambda \omega$ & higher order propositional calculus \\
+		$\lambda P$ & (first-order) predicate calculus \\
+		$\lambda P2$ & second-order predicate calculus \\
+		$\lambda P\underline{\omega}$ & weakly higher order predicate calculus \\
+		$\lambda C$ & calculus of constructions \\
+		\hline
+	\end{tabular}
+	
+	now to formally define systems in the lambda cube, we first have a set of sorts, \(S\),
+	which contains \(*\), the type of types, and \(\square\), which is only inhabited by
+	\(*\). The reason for defining \(\square\) is so that if we have the typing assumptions
+	\(x:a\) and \(a:s\), then knowing \(s \in S\),
+	if \(s\) is \(*\), then \(x\) is a term, but if \(s\) is \(\square\), then \(x\) is a type.
+	
+	beta reduction is written with \(\to_\beta\), and its rules are:
+	
+	\begin{mathpar}
+		\inferrule{\ }{(\lm{x:A}~B)~C \to_\beta B[C/x]} \\
+		
+		\inferrule{B \to_\beta B'}{\lm{x:A}B \to_\beta \lm{x:A}B'} \quad
+		\inferrule{A \to_\beta A'}{\lm{x:A}B \to_\beta \lm{x:A'}B} \\
+		
+		\inferrule{B \to_\beta B'}{\Pm{x:A}B \to_\beta \Pm{x:A}B'} \quad
+		\inferrule{A \to_\beta A'}{\Pm{x:A}B \to_\beta \Pm{x:A'}B}
+	\end{mathpar}
+	
+	its reflexive and transitive closure is written as \(=_\beta\).
+	
+	these rules, along with beta reduction and its rules, are found in all systems of
+	the lambda cube:
+	
+	\begin{mathpar}
+		\inferrule[Axiom]{\ }{\vdash *:\square}
+		
+		\inferrule[Start]{\Gv A:s}{\Gv[, A:x] A:x}
+		
+		\inferrule[Weakening]{\Gv A:B \quad \Gv C:s}{\Gv[, x:C] A:B}
+		
+		\inferrule[Application]{\Gv C:(\Pm{x:A}B) \quad \Gv D:A}{\Gv (C~D):B[D/x]}
+		
+		\inferrule[Conversion]{\Gv A:B \quad \Gv B=_\beta B' \quad \Gv B':s}{\Gv A:B'}
+	\end{mathpar}
+	
+	how the 8 systems differ is by choosing what pairs of sorts \(s, t \in S\) are allowed
+	in both the following two rules:
+	
+	\begin{mathpar}
+		\inferrule[Product]{\Gv A:s \quad \Gv[, x:A] B:t}{\Gv (\Pm{x:A}B):t}
+		
+		\inferrule[Abstraction]{\Gv A:s \quad \Gv[, x:A] B:t \quad \Gv[, x:A] C:B}
+			{\Gv (\lm{x:A}C):(\Pm{x:A}B)}
+	\end{mathpar}
+	
+	if the pair \((*,*)\) is allowed (which it is in all systems), then terms can
+	depend on terms. if \((*,\square)\) is, then types can depend on terms. \((\square,*)\)
+	allows terms to depend on types, and \((\square,\square)\) lets types depend on other types.
+	
+	here is a table of what systems allow which pairs:
+	
+	\begin{tabular}{c | c c c c}
+		\hline
+		$\lambda{\rightarrow}$ & \((*,*)\) &  &  &  \\
+		$\lambda P$ & \((*,*)\) & \((*,\square)\) &  &  \\
+		$\lambda 2$ & \((*,*)\) &  & \((\square,*)\) &  \\
+		$\lambda \underline{\omega}$ & \((*,*)\) &  &  & \((\square,\square)\) \\
+		$\lambda P2$ & \((*,*)\) & \((*,\square)\) & \((\square,*)\) &  \\
+		$\lambda P\underline{\omega}$ & \((*,*)\) & \((*,\square)\) &  & \((\square,\square)\) \\
+		$\lambda \omega$ & \((*,*)\) &  & \((\square,*)\) & \((\square,\square)\) \\
+		$\lambda C$ & \((*,*)\) & \((*,\square)\) & \((\square,*)\) & \((\square,\square)\) \\
+		\hline
+	\end{tabular}
+	
+	\chapter{extensions}
+	
+	\section{de bruijn indices}
+	
+	the (Nicolaas Govert) de Bruijn index is an alternative to naming bound variables.
+	instead of using letters, numbers can be used to represent a bounded variable,
+	depending on its value. for example, \(\lambda 1\) is \(I\), and \(\lambda \lambda 2\)
+	is K. using this index, alpha conversion can be discarded, and alpha equivalence
+	is equal to syntactic equivalence.
+	
+	\section{lambda-mu}
+	
+	Michel Parigot's lambda-mu calculus is based off of STLC. to start, all terms from STLC
+	are called unnamed (or also values), and two new forms of terms are added:
+	\([\alpha]M\), a named term (or command), for which \(\alpha\) is a \(\mu\)-variable
+	and \(M\) is an unnamed term, and \(\mm{\alpha}t\), for which
+	\(\alpha\) is a \(\mu\)-variable and \(t\) is a named term. neither of these
+	terms have names, so i will call the former one a naming,
+	and the latter one a mu-abstraction.
+	
+	there are also three more rules. the first is structural reduction, where if a term
+	is applied to a mu-abstraction, then the term is instead applied to all named
+	terms with the same mu-variable. the second is renaming, where if a mu-abstraction is
+	directly inside a naming, then the mu-abstraction is removed, and the term inside it has the
+	mu-variable of the mu-abstraction replaced with the one of the naming. the third
+	is mu-eta reduction, where a mu-abstraction and a naming directly inside
+	with the same mu-variable cancel each other out.
+	
+	lambda-mu calculus adds two new typing rules:
+	
+	\begin{mathpar}
+		\inferrule[Passivate]{\Gv[, \alpha:(\neg\sigma)] M:\bot}
+			{\Gv (\mm{\alpha:(\neg\sigma)} M):\sigma}
+		
+		\inferrule[Activate]{\Gv[, \alpha:(\neg\sigma)] M:\sigma}
+			{\Gv[, \alpha:(\neg\sigma)] ([\alpha]M):\bot}
+	\end{mathpar}
+	
+	logically, this extensions adds both contradictions and the principle of explosion.
+	in the Curry-Howard isomorphism, this extension corresponds to the addition
+	of continuations, or the addition of channels. for continuations, a mu-abstraction
+	becomes a catch, and a naming becomes a throw. for channels, a mu-abstraction
+	becomes the output of a redirection, and a naming becomes the input.
+	
+	an example of lambda-mu calculus is Peirce's law being the type of:
+	
+	\begin{equation}
+		\lm{f^{(p\to q)\to p}}\mm{\alpha^{\neg p}}
+			[\alpha](f(\lm{y^p}\mm{\beta^{\neg q}}[\alpha]y))
+	\end{equation}
+	
+	\subsection{de groote}
+	
+	(Phillipe) de Groote's unstratisfied syntax can be summarized as removing the
+	distinction between named and unnamed terms. this allows classical logic
+	to be represented in this calculus. for example, double negation elimination
+	is the type of:
+	
+	\begin{equation}
+		\lm{x^{\neg\neg p}}\mm{\alpha^p}x(\lm{y^{\neg p}}[\alpha]y)
+	\end{equation}
+	
+	\section{kappa}
+	
+	kappa calculus, from Masahito Hasegawa, is a lesserform of lambda calculus;
+	unlike lambda calculus, it doesn't have higher-order functions.
+	it was made to connect lambda calculus with categorial programming languages more.
+	more information can be found at
+	\url{https://archive.org/details/categorytheoryco0000unse/page/200}.
+	
+	\section{subtyping}
+	
+	system F$_{<:}$ adds onto system F by allowing subtyping. the basic definition of
+	subtyping is that if \(\alpha<:\sigma\), then anything of type \(\alpha\) can also
+	be regarded as being under \(\sigma\). more information can be found at
+	\url{https://dl.acm.org/doi/pdf/10.1145/3649832}.
+	
+	\section{system T}
+	
+	system T, by Kurt G\"odel, is a logical system used in the Dialectica interpretation,
+	which is a proof interpretation of intuitionistic logic. it was made for the purpose
+	of proving the consistency of arithmetic.
+	
+	\section{system U}
+	
+	system U (along with system U$^-$) is another typed lambda calculus, known for
+	having a form of impredicativity, leading to Girard's paradox, which allows a term of a
+	"false" type to exist, causing the system to be inconsistent.
+	
+	\section{quantum?}
+	
+	there are multiple instances of lambda calculi being created for quantum logic,
+	usually being based off of linear lambda calculi (where abstractions only contain one
+	instance of a bounded variable).
+	the most well known instance is by Peter Selinger. more information can be found at
+	\url{https://www.mscs.dal.ca/~selinger/papers/qlambdabook.pdf}.
+	
+	\chapter{afterword}
+	
+	there is a possibility of many error existing in this report.
+	for example, sometimes the word `we' is used, and a bibliography is missing.
+	if you would like to fix this paper, please email me at
+	\href{mail:zaydiscool777@gmail.com}{\texttt{zaydiscool777@gmail.com}} .
+	any help would truly be appreciated, even just pointing out any error for me to fix.
+	
+	\
+	
+	thank you.
+	
+\end{document}
+
+
+
+
