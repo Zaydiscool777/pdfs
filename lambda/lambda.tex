@@ -7,7 +7,7 @@
 \usepackage{hyperref}
 \usepackage{mathpartir}
 \usepackage{amssymb}
-% use bibtex later
+% use bibtex later (idk how to use)
 
 \newcommand{\mr}{\operatorname} %initially mathrm, thus the name
 \newcommand{\lm}[1]{\lambda{#1}.} %shortening of "LaMbda"
@@ -65,6 +65,7 @@
 	bound variables do not really require a specific name, and are somewhat interchangeable. the extent
 	of this will be explained later.
 	
+	\label{fix_1}the part between the lambda and the dot is called the parameter, and
 	the part after the dot is called the body of the abstraction.
 	
 	it should be known that the innermost abstraction that tries to bind a variable is the one that
@@ -103,7 +104,8 @@
 	beta reduction, the most important, is related to function calling.
 	given an application where the first term is an abstraction,
 	it replaces the application with the term inside the abstraction, and it substitutes
-	all instances of the bound variable in that term with the second term in the original application.
+	all instances of the parameter that would be free in the body with
+	the second term in the original application.\label{fix_2}
 	for example,
 	\[(\lm{x} x y (z x)) (\lm{n} m)\]
 	becomes
@@ -290,7 +292,7 @@
 	the booleans themselves act like if statements, which also explains the first and second functions
 	for pairs more: the function passed to a pair decides if it chooses the first or second element.
 	
-	\subsection{numbers}
+	\subsection{(natural) numbers}
 	
 	natural numbers can be defined as an multi-fold composition,
 	with the amount of times being the number it represents.
@@ -486,6 +488,8 @@
 	and false for nil, so that functions that use the pattern:
 		\[\lm{l} l~(\lm{htd} \{\mr{on-cons}\})~\{\mr{on-nil}\}\]
 	can use these lists by case, similar to the Scott encoding of lists (d is discarded).
+	
+	\subsection{numbers}
 	
 	\chapter{combinators}
 	
@@ -924,6 +928,17 @@
 	\
 	
 	thank you.
+	
+	\pagebreak
+	
+	\section{fixes}
+	
+	at \ref{fix_1}, Will Ness (\url{https://www.reddit.com/user/yfix}) mentions
+	(in \url{https://www.reddit.com/r/lambdacalculus/comments/1tvjbnd/})
+	that it would be more readable to use define the word "parameter", so that people wouldn't
+	confuse "bounded variables" with variable that are bound to expressions in other ways. e.g.,
+	according to how i used to define beta reduction \eqref{fix_2}, 
+	\((\lm{x}x~(\lm{x}x))~y\) could have been reduced to \(y~(\lm{y}y)\) or \(y~(\lm{x}y)\).
 	
 \end{document}
 
